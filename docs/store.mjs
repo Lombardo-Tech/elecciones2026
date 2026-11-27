@@ -41,6 +41,7 @@ export async function openStore() {
   const auth = authApi.getAuth(app);
   const db = dbApi.getFirestore(app);
   const records = dbApi.collection(db, "elections", election.id, "results");
+  const settings = dbApi.doc(db, "elections", election.id, "settings", "capture");
   const operatorEmails = dbApi.collection(db, "operatorEmails");
   const pollingPlaces = dbApi.collection(db, "pollingPlaces");
   async function access(user) {
@@ -61,6 +62,12 @@ export async function openStore() {
         onData(data, snapshot.metadata.fromCache);
       }, onError);
     },
+    watchSettings(onData, onError) {
+      return dbApi.onSnapshot(settings, (snapshot) => {
+        onData(snapshot.data()?.prefectureEnabled !== false);
+      }, onError);
+    },
+    setPrefectureEnabled: (prefectureEnabled) => dbApi.setDoc(settings, { prefectureEnabled }),
     watchUser(callback, onError) {
       authApi.onAuthStateChanged(auth, async (user) => {
         try {

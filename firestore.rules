@@ -48,10 +48,21 @@ service cloud.firestore {
           && request.resource.data.registered == true;
       }
     }
+    match /elections/{electionId}/settings/capture {
+      allow read: if true;
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasOnly(['prefectureEnabled'])
+        && request.resource.data.prefectureEnabled is bool;
+    }
+    function captureEnabled(electionId, resultId) {
+      let settings = /databases/$(database)/documents/elections/$(electionId)/settings/capture;
+      return !resultId.matches('^prefectura-norte_.*$')
+        || !exists(settings) || get(settings).data.prefectureEnabled == true;
+    }
     match /elections/{electionId}/results/{resultId} {
       allow read: if true;
-      allow create: if isOperator() && validResult() && request.resource.data.revision == 1;
-      allow update: if isOperator() && validResult()
+      allow create: if isOperator() && captureEnabled(electionId, resultId) && validResult() && request.resource.data.revision == 1;
+      allow update: if isOperator() && captureEnabled(electionId, resultId) && validResult()
         && request.resource.data.votes.keys().hasAll(resource.data.votes.keys())
         && request.resource.data.votes.keys().hasOnly(resource.data.votes.keys())
         && request.resource.data.revision == resource.data.revision + 1;

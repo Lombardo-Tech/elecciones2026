@@ -133,6 +133,8 @@ progress::-moz-progress-bar { background: var(--blue); border-radius: 8px; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 #manage-operators { max-width: 750px; margin-bottom: 16px; }
 #manage-places { max-width: 750px; margin-bottom: 16px; }
+#capture-settings { margin-bottom: 16px; }
+#settings-feedback:empty { display: none; }
 #manage-places summary { font-weight: 700; cursor: pointer; }
 #add-place { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 14px; }
 #add-place label { flex: 1 1 185px; }

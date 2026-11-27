@@ -5,7 +5,9 @@ const $ = (id) => document.getElementById(id);
 const number = new Intl.NumberFormat("es-EC");
 const percent = new Intl.NumberFormat("es-EC", { style: "percent", maximumFractionDigits: 1 });
 const capture = new URLSearchParams(location.search).get("vista") === "captura";
-const offices = [...new Set(election.contests.map(({ office }) => office))];
+let offices = [...new Set(election.contests.map(({ office }) => office))];
+let prefectureEnabled = true;
+let settingsReady = false;
 let office = offices[0];
 let records = {};
 let ready = false;
@@ -59,6 +61,38 @@ function renderTabs() {
     };
     return button;
   }));
+}
+
+function applyCaptureSettings(enabled) {
+  if (!settingsReady) {
+    settingsReady = true;
+    $("prefecture-enabled").disabled = false;
+    $("save-settings").disabled = false;
+  }
+  $("prefecture-enabled").value = enabled ? "yes" : "no";
+  if (prefectureEnabled === enabled) return;
+  prefectureEnabled = enabled;
+  offices = [...new Set(election.contests
+    .filter(({ id }) => enabled || id !== "prefectura-norte")
+    .map(({ office }) => office))];
+
+  if (capture) {
+    const previous = $("capture-office").value;
+    const next = offices.includes(previous) ? previous : offices[0];
+    options("capture-office", offices.map((name) => [name, name]));
+    $("capture-office").value = next;
+    if (next !== previous) {
+      fillScopes("capture-scope", next);
+      fillStations();
+    }
+  } else {
+    if (!offices.includes(office)) {
+      office = offices[0];
+      fillScopes("scope", office);
+    }
+    renderTabs();
+    renderDashboard();
+  }
 }
 
 function renderComposition(valid, blank, invalid) {
@@ -450,6 +484,25 @@ function setupCapture() {
   };
   $("entry").onsubmit = publish;
   if (demo) return;
+  $("capture-settings").onsubmit = async (event) => {
+    event.preventDefault();
+    if (!settingsReady) return;
+    const button = $("save-settings");
+    const select = $("prefecture-enabled");
+    const enabled = select.value === "yes";
+    button.disabled = true;
+    select.disabled = true;
+    try {
+      await store.setPrefectureEnabled(enabled);
+      $("settings-feedback").textContent = enabled ? "Prefectura habilitada." : "Prefectura oculta en Captura y en el tablero.";
+    } catch {
+      select.value = prefectureEnabled ? "yes" : "no";
+      $("settings-feedback").textContent = "No se pudo guardar la configuración.";
+    } finally {
+      button.disabled = false;
+      select.disabled = false;
+    }
+  };
   setupPollingPlaces();
   let stopPollingPlaces;
   const renderOperators = setupOperatorManager();
@@ -462,6 +515,7 @@ function setupCapture() {
     $("verify-operator").hidden = !permissions.needsVerification;
     $("manage-operators").hidden = !permissions.manager;
     $("manage-places").hidden = !permissions.manager;
+    $("capture-settings").hidden = !permissions.manager;
     if (!permissions.manager) setPlaceEdit();
     if (allowed && !stopPollingPlaces) {
       stopPollingPlaces = store.watchPollingPlaces(renderPollingPlaces, () => {
@@ -577,6 +631,9 @@ async function start() {
       fillScopes("scope", office);
       $("scope").onchange = renderDashboard;
     }
+    if (!demo) store.watchSettings(applyCaptureSettings, () => {
+      $("settings-feedback").textContent = "No se pudo cargar la configuración de Captura.";
+    });
     store.listen((data, cached) => {
       records = data;
       ready = true;

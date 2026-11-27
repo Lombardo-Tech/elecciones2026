@@ -70,6 +70,18 @@
         <ul id="operator-list"></ul>
         <p id="operator-feedback" role="status"></p>
       </details>
+      <form id="capture-settings" class="panel form" hidden>
+        <h2>Configuración de Captura</h2>
+        <label>¿Se registrará la Prefectura?
+          <select id="prefecture-enabled" required disabled>
+            <option value="">Cargando…</option>
+            <option value="yes">Sí</option>
+            <option value="no">No</option>
+          </select>
+        </label>
+        <button id="save-settings" disabled>Guardar configuración</button>
+        <p id="settings-feedback" role="status"></p>
+      </form>
       <details id="manage-places" class="panel" hidden>
         <summary>Administrar recintos</summary>
         <form id="add-place">

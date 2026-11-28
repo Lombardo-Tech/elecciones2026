@@ -221,7 +221,7 @@ function openCandidate(contest, candidateId, label) {
   } else {
     detail.stopPlaces = store.watchPollingPlaces((places) => {
       if (candidateDetail !== detail) return;
-      detail.places = [...places].sort((a, b) => a.name.localeCompare(b.name, "es"));
+      detail.places = orderedPollingPlaces(places);
       const aliases = new Set(places.map(({ alias }) => alias));
       for (const [alias, stop] of detail.subscriptions) {
         if (!aliases.has(alias)) {
@@ -559,9 +559,21 @@ function openPlaceStations(place) {
   };
 }
 
+function orderedPollingPlaces(places) {
+  const preferred = ["11 de octubre", "abdon calderon", "ricaurte", "garcia moreno"];
+  const rank = ({ name, alias }) => {
+    const normalize = (value) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+      .replace(/[^a-z0-9]+/g, " ").trim();
+    const keys = [normalize(name), normalize(alias)];
+    const index = preferred.findIndex((label) => keys.some((key) => key === label || key.endsWith(` ${label}`)));
+    return index < 0 ? preferred.length : index;
+  };
+  return [...places].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "es"));
+}
+
 function renderPollingPlaces(places) {
   const selectedAlias = selectedPlace()?.alias;
-  pollingPlaces = places.sort((a, b) => a.name.localeCompare(b.name, "es"));
+  pollingPlaces = orderedPollingPlaces(places);
   const selected = pollingPlaces.find(({ alias }) => alias === selectedAlias);
   options("polling-place", [["", "Selecciona el recinto"], ...pollingPlaces.map((place) => [place.alias, placeOption(place)])]);
   if (selected) setSelectValue($("polling-place"), selected.alias);

@@ -6,8 +6,8 @@
   <title>Resultados Seccionales</title>
   <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
   <meta name="theme-color" content="#ff7900">
-  <link rel="stylesheet" href="./styles.css?v=panel-electoral">
-  <script type="module" src="./app.mjs?v=panel-electoral"></script>
+  <link rel="stylesheet" href="./styles.css?v=mapa-juntas">
+  <script type="module" src="./app.mjs?v=mapa-juntas"></script>
 </head>
 <body>
   <header class="top"><div class="wrap mast">
@@ -134,6 +134,16 @@
     </section>
     <noscript>Activa JavaScript para utilizar el sistema.</noscript>
   </main>
+  <dialog id="candidate-detail" aria-labelledby="candidate-title">
+    <header class="detail-head">
+      <div><p id="candidate-office" class="eyebrow"></p><h2 id="candidate-title"></h2></div>
+      <form method="dialog"><button class="secondary">Cerrar</button></form>
+    </header>
+    <ul class="detail-legend" aria-label="Estados de las juntas">
+      <li class="won">Ganada</li><li class="lost">Perdida</li><li class="tied">Empate</li><li class="pending">Sin acta</li>
+    </ul>
+    <div id="candidate-stations"></div>
+  </dialog>
   <footer class="wrap">Seguimiento de actas · Resultados preliminares de las actas registradas</footer>
 </body>
 </html>

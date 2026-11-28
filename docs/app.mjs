@@ -8,6 +8,7 @@ const capture = new URLSearchParams(location.search).get("vista") === "captura";
 let offices = [...new Set(election.contests.map(({ office }) => office))];
 let prefectureEnabled = true;
 let settingsReady = false;
+let candidateDetail;
 let office = offices[0];
 let records = {};
 let ready = false;
@@ -72,6 +73,7 @@ function applyCaptureSettings(enabled) {
   $("prefecture-enabled").value = enabled ? "yes" : "no";
   if (prefectureEnabled === enabled) return;
   prefectureEnabled = enabled;
+  if (!enabled && candidateDetail?.contest.id === "prefectura-norte") $("candidate-detail").close();
   offices = [...new Set(election.contests
     .filter(({ id }) => enabled || id !== "prefectura-norte")
     .map(({ office }) => office))];
@@ -120,6 +122,100 @@ function renderComposition(valid, blank, invalid) {
   }));
 }
 
+function candidateStationStatus(contest, candidateId, record) {
+  if (!record) return ["pending", "Sin acta"];
+  const votes = contest.candidates.map(([id]) => {
+    const value = record.votes?.[id];
+    return Number.isInteger(value) && value >= 0 && value <= 1000000 ? value : 0;
+  });
+  const highest = Math.max(...votes);
+  if (!highest) return ["pending", "Sin votos válidos"];
+  const own = votes[contest.candidates.findIndex(([id]) => id === candidateId)];
+  if (own !== highest) return ["lost", "Perdida"];
+  return votes.filter((value) => value === highest).length > 1 ? ["tied", "Empate"] : ["won", "Ganada"];
+}
+
+function renderCandidateStations() {
+  const detail = candidateDetail;
+  if (!detail || !$("candidate-detail").open) return;
+  const { contest, candidateId, places, stations, error } = detail;
+  const content = $("candidate-stations");
+  if (!places?.length) {
+    content.replaceChildren(element("p", error ? "No se pudieron cargar los recintos."
+      : places ? "Aún no hay recintos registrados." : "Cargando recintos…", "chart-empty"));
+    return;
+  }
+  content.replaceChildren(...places.map(({ alias, name }) => {
+    const card = element("section", "", "station-card");
+    const items = stations.get(alias);
+    const head = element("div", "", "station-card-head");
+    head.append(element("h3", name));
+    card.append(head);
+    if (!items?.length) {
+      card.append(element("p", items === null ? "No se pudieron cargar las juntas."
+        : items ? "Este recinto aún no tiene juntas registradas." : "Cargando juntas…"));
+      return card;
+    }
+    const grid = element("ul", "", "station-grid");
+    let wins = 0;
+    for (const code of items) {
+      const key = demo ? Number(code) : `${alias}-${code}`;
+      const [kind, status] = candidateStationStatus(contest, candidateId, records[recordId(contest, key)]);
+      if (kind === "won") wins += 1;
+      const label = demo ? String(Number(code) + 1).padStart(3, "0") : code;
+      const tile = element("li", "", kind);
+      tile.append(element("strong", label), element("small", status));
+      grid.append(tile);
+    }
+    head.append(element("span", `${wins} de ${items.length} ganadas`, "rank-score"));
+    card.append(grid);
+    return card;
+  }));
+}
+
+function openCandidate(contest, candidateId, label) {
+  const detail = { contest, candidateId, places: undefined, stations: new Map(), subscriptions: new Map() };
+  candidateDetail = detail;
+  const dialog = $("candidate-detail");
+  $("candidate-office").textContent = `${contest.office} · ${contest.scope}`;
+  $("candidate-title").textContent = label;
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  if (demo) {
+    detail.places = [{ alias: "demo", name: "Recinto de demostración" }];
+    detail.stations.set("demo", contest.stations.map((_, index) => String(index)));
+  } else {
+    detail.stopPlaces = store.watchPollingPlaces((places) => {
+      if (candidateDetail !== detail) return;
+      detail.places = [...places].sort((a, b) => a.name.localeCompare(b.name, "es"));
+      const aliases = new Set(places.map(({ alias }) => alias));
+      for (const [alias, stop] of detail.subscriptions) {
+        if (!aliases.has(alias)) {
+          stop();
+          detail.subscriptions.delete(alias);
+          detail.stations.delete(alias);
+        }
+      }
+      for (const { alias } of places) {
+        if (detail.subscriptions.has(alias)) continue;
+        detail.subscriptions.set(alias, store.watchStations(alias, (codes) => {
+          detail.stations.set(alias, [...codes].sort((a, b) => a.localeCompare(b, "es", { numeric: true })));
+          if (candidateDetail === detail) renderCandidateStations();
+        }, () => {
+          detail.stations.set(alias, null);
+          if (candidateDetail === detail) renderCandidateStations();
+        }));
+      }
+      renderCandidateStations();
+    }, () => {
+      detail.error = true;
+      detail.places = [];
+      if (candidateDetail === detail) renderCandidateStations();
+    });
+  }
+  renderCandidateStations();
+}
+
 function renderDashboard() {
   if (!ready) return;
   const contest = contestFor("scope");
@@ -162,7 +258,11 @@ function renderDashboard() {
       const inline = details?.groups.length === 1 ? details.groups[0] : "";
       const value = valid ? `${number.format(totals[id])} votos · ${percent.format(share)}` : report.length ? "0 votos" : "—";
       const heading = element("div", "", "rank-heading");
-      heading.append(element("strong", label));
+      const candidate = element("button", label, "candidate-link");
+      candidate.type = "button";
+      candidate.setAttribute("aria-haspopup", "dialog");
+      candidate.onclick = () => openCandidate(contest, id, label);
+      heading.append(candidate);
       if (inline) heading.append(element("span", ` · ${inline}`, "rank-inline"));
       line.append(heading, element("span", value, "rank-score"));
       const bar = document.createElement("progress");
@@ -182,6 +282,7 @@ function renderDashboard() {
     ranking.unshift(element("p", "Aún no hay actas para esta circunscripción.", "chart-empty"));
   }
   $("ranking").replaceChildren(...ranking);
+  renderCandidateStations();
 }
 
 function fillStations() {
@@ -612,6 +713,12 @@ function setupCapture() {
 }
 
 async function start() {
+  $("candidate-detail").onclose = () => {
+    const detail = candidateDetail;
+    candidateDetail = undefined;
+    detail?.stopPlaces?.();
+    for (const stop of detail?.subscriptions.values() ?? []) stop();
+  };
   $("election").textContent = election.name;
   $(capture ? "capture-link" : "public-link").setAttribute("aria-current", "page");
   if (demo) {

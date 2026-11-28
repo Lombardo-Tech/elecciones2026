@@ -31,7 +31,7 @@ service cloud.firestore {
         && request.resource.data.enabled is bool;
     }
     match /pollingPlaces/{alias} {
-      allow read: if isOperator();
+      allow read: if true;
       allow create, update: if isManager()
         && alias.size() <= 24
         && alias.matches('^[A-Z0-9]+(-[A-Z0-9]+)*$')
@@ -40,7 +40,7 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 120;
       match /stations/{code} {
-        allow read: if isOperator();
+        allow read: if true;
         allow create, update: if isManager()
           && exists(/databases/$(database)/documents/pollingPlaces/$(alias))
           && code.matches('^([0-9]{3}|[1-9][0-9]{3,4})-[HM]$')

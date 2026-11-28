@@ -45,7 +45,7 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/pollingPlaces/$(alias))
           && code.matches('^([0-9]{3}|[1-9][0-9]{3,4})-[HM]$')
           && request.resource.data.keys().hasOnly(['registered'])
-          && request.resource.data.registered == true;
+          && request.resource.data.registered is bool;
       }
     }
     match /elections/{electionId}/settings/capture {

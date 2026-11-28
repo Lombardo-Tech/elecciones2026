@@ -103,7 +103,7 @@ export async function openStore() {
     watchStations(alias, onData, onError) {
       const stations = dbApi.collection(pollingPlaces, alias, "stations");
       return dbApi.onSnapshot(stations, (snapshot) => {
-        onData(snapshot.docs.map((item) => item.id));
+        onData(snapshot.docs.filter((item) => item.data().registered !== false).map((item) => item.id));
       }, onError);
     },
     async addStations(alias, codes) {
@@ -111,6 +111,23 @@ export async function openStore() {
       const batch = dbApi.writeBatch(db);
       for (const code of codes) batch.set(dbApi.doc(stations, code), { registered: true });
       await batch.commit();
+    },
+    editStation(alias, previous, next) {
+      const oldRef = dbApi.doc(pollingPlaces, alias, "stations", previous);
+      const newRef = dbApi.doc(pollingPlaces, alias, "stations", next);
+      return dbApi.runTransaction(db, async (transaction) => {
+        const old = await transaction.get(oldRef);
+        if (!old.exists() || old.data().registered === false) throw new Error("La junta ya no está disponible.");
+        if (previous === next) return;
+        const target = await transaction.get(newRef);
+        if (target.exists() && target.data().registered !== false) throw new Error("Esa junta ya está registrada.");
+        for (const contest of election.contests) {
+          const act = await transaction.get(dbApi.doc(records, `${contest.id}_${alias}-${previous}`));
+          if (act.exists()) throw new Error("Esta junta tiene actas registradas y su código está protegido.");
+        }
+        transaction.set(newRef, { registered: true });
+        transaction.update(oldRef, { registered: false });
+      });
     },
     renamePollingPlace: (alias, name) => dbApi.updateDoc(dbApi.doc(pollingPlaces, alias), { name }),
     addPollingPlace(alias, name) {
@@ -126,10 +143,12 @@ export async function openStore() {
     },
     resetPassword: (email) => authApi.sendPasswordResetEmail(auth, email),
     logout: () => authApi.signOut(auth),
-    save(id, votes, revision) {
+    save(id, votes, revision, alias, code) {
       const ref = dbApi.doc(records, id);
       return dbApi.runTransaction(db, async (transaction) => {
         checkRevision((await transaction.get(ref)).data(), revision);
+        const station = await transaction.get(dbApi.doc(pollingPlaces, alias, "stations", code));
+        if (!station.exists() || station.data().registered === false) throw new Error("La junta cambió. Selecciónala nuevamente.");
         transaction.set(ref, { votes, revision: revision + 1, updatedAt: dbApi.serverTimestamp() });
       });
     },

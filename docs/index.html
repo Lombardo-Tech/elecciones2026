@@ -6,8 +6,8 @@
   <title>Resultados Seccionales</title>
   <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
   <meta name="theme-color" content="#ff7900">
-  <link rel="stylesheet" href="./styles.css?v=mapa-juntas">
-  <script type="module" src="./app.mjs?v=mapa-juntas"></script>
+  <link rel="stylesheet" href="./styles.css?v=tabla-recintos">
+  <script type="module" src="./app.mjs?v=tabla-recintos"></script>
 </head>
 <body>
   <header class="top"><div class="wrap mast">
@@ -91,7 +91,14 @@
           <button id="save-place">Registrar recinto</button>
           <button id="cancel-place-edit" class="secondary" type="button" hidden>Cancelar</button>
         </form>
-        <ul id="place-list"></ul>
+        <label class="table-search">Buscar recintos<input id="place-filter" type="search" placeholder="Nombre o alias"></label>
+        <div class="table-scroll">
+          <table class="admin-table">
+            <thead><tr><th scope="col">Recinto</th><th scope="col">Alias</th><th scope="col">Acciones</th></tr></thead>
+            <tbody id="place-list"></tbody>
+          </table>
+        </div>
+        <p id="place-count" class="table-count" aria-live="polite"></p>
         <p id="place-feedback" role="status"></p>
         <form id="add-stations">
           <h3>Agregar juntas por rango</h3>
@@ -134,6 +141,26 @@
     </section>
     <noscript>Activa JavaScript para utilizar el sistema.</noscript>
   </main>
+  <dialog id="place-stations" aria-labelledby="place-stations-title">
+    <header class="detail-head">
+      <div><p class="eyebrow">Juntas registradas</p><h2 id="place-stations-title"></h2></div>
+      <form method="dialog"><button class="secondary">Cerrar</button></form>
+    </header>
+    <div class="station-admin-body">
+      <p id="place-stations-status" role="status"></p>
+      <div class="table-scroll"><table class="admin-table">
+        <thead><tr><th scope="col">Identificador</th><th scope="col">Sexo</th><th scope="col">Acciones</th></tr></thead>
+        <tbody id="place-stations-list"></tbody>
+      </table></div>
+      <form id="edit-station" hidden>
+        <label>Número<input name="number" type="number" min="1" max="99999" required></label>
+        <label>Sexo<select name="sex"><option value="H">Hombres</option><option value="M">Mujeres</option></select></label>
+        <button>Guardar junta</button>
+        <button id="cancel-station-edit" type="button" class="secondary">Cancelar</button>
+      </form>
+      <p id="station-edit-status" role="status"></p>
+    </div>
+  </dialog>
   <dialog id="candidate-detail" aria-labelledby="candidate-title">
     <header class="detail-head">
       <div><p id="candidate-office" class="eyebrow"></p><h2 id="candidate-title"></h2></div>

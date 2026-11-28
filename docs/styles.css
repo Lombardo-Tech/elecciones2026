@@ -51,6 +51,18 @@ button:disabled { opacity: .6; cursor: wait; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 label { display: grid; gap: 5px; font-weight: 650; }
 input, select { width: 100%; color: var(--ink); background: #fff; }
+select {
+  appearance: none;
+  min-height: 42px;
+  padding-inline-end: 36px;
+  background: #fff linear-gradient(45deg, transparent 50%, #65564e 50%) right 17px center / 6px 6px no-repeat;
+  background-image: linear-gradient(45deg, transparent 50%, #65564e 50%), linear-gradient(135deg, #65564e 50%, transparent 50%);
+  background-position: right 17px center, right 11px center;
+  background-size: 6px 6px;
+  box-shadow: 0 1px 2px #241a160d;
+}
+select:hover:not(:disabled) { border-color: #d5793b; }
+select:disabled { background-color: #f4f1ee; color: var(--muted); }
 .filter { max-width: 100%; min-width: min(220px, 100%); font-size: .88rem; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
 .counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -132,8 +144,19 @@ progress::-moz-progress-bar { background: var(--valid-vote); border-radius: 8px;
 #manage-places summary { font-weight: 700; cursor: pointer; }
 #add-place { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 14px; }
 #add-place label { flex: 1 1 185px; }
-#place-list { list-style: none; padding: 0; }
-#place-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 8px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.table-search { margin-block: 14px 8px; max-width: 310px; }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.admin-table { width: 100%; border-collapse: collapse; text-align: start; }
+.admin-table th, .admin-table td { padding: 9px 10px; text-align: start; }
+.admin-table thead { background: #f7f4f1; }
+.admin-table tbody tr { border-top: 1px solid var(--line); }
+.admin-table tbody tr:nth-child(even) { background: #faf8f6; }
+.table-actions { flex-wrap: nowrap; }
+.table-action { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; padding: 5px 8px; font-size: .85rem; }
+.action-icon { color: var(--accent); font-size: 1rem; }
+.table-count { color: var(--muted); font-size: .9rem; margin-block: 7px 12px; }
+#edit-station { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 12px; }
+.station-admin-body { display: grid; gap: 10px; padding: 16px 18px; }
 #add-place input[readonly] { background: #f5efea; color: var(--muted); }
 #live-station { display: grid; gap: 12px; }
 #polling-place-status:empty { display: none; }
@@ -152,7 +175,7 @@ progress::-moz-progress-bar { background: var(--valid-vote); border-radius: 8px;
 #operator-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-block: 8px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 #feedback, #logout, .empty { margin-block: 12px; }
 footer { font-size: .88rem; padding-block: 24px; }
-#candidate-detail {
+:is(#candidate-detail, #place-stations) {
   width: min(850px, calc(100% - 24px));
   max-height: 88dvh;
   color: var(--ink);
@@ -162,7 +185,7 @@ footer { font-size: .88rem; padding-block: 24px; }
   padding: 0;
   box-shadow: 0 24px 70px #241a1650;
 }
-#candidate-detail::backdrop { background: #201510a6; }
+:is(#candidate-detail, #place-stations)::backdrop { background: #201510a6; }
 .detail-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; gap: 12px; align-items: start; padding: 18px; background: white; border-block-start: 4px solid var(--orange); border-block-end: 1px solid var(--line); }
 .detail-head h2 { margin-top: 3px; font-size: clamp(1.15rem, 3vw, 1.6rem); }
 .detail-legend { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 14px 18px; }

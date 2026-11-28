@@ -354,6 +354,7 @@ function stationRange(first, last, sex) {
 
 function setupPollingPlaces() {
   const form = $("add-place");
+  $("place-filter").oninput = renderPlaceTable;
   $("cancel-place-edit").onclick = () => {
     setPlaceEdit();
     $("place-feedback").textContent = "";
@@ -419,26 +420,101 @@ function setPlaceEdit(place) {
   $("cancel-place-edit").hidden = !place;
 }
 
-function renderPollingPlaces(places) {
-  const selectedAlias = selectedPlace()?.alias;
-  pollingPlaces = places.sort((a, b) => a.name.localeCompare(b.name, "es"));
-  const selected = pollingPlaces.find(({ alias }) => alias === selectedAlias);
-  if (selected) $("polling-place").value = placeOption(selected);
-  $("polling-place-options").replaceChildren(...pollingPlaces.map((place) => new Option(placeOption(place))));
-  $("place-list").replaceChildren(...pollingPlaces.map((place) => {
-    const row = element("li", "");
-    const edit = element("button", "Editar", "secondary");
-    edit.type = "button";
-    edit.setAttribute("aria-label", `Editar ${place.name}`);
+function actionButton(icon, label, context) {
+  const button = element("button", "", "secondary table-action");
+  button.type = "button";
+  button.setAttribute("aria-label", `${label} · ${context}`);
+  const symbol = element("span", icon, "action-icon");
+  symbol.setAttribute("aria-hidden", "true");
+  button.append(symbol, element("span", label));
+  return button;
+}
+
+function renderPlaceTable() {
+  const normalize = (value) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const query = normalize($("place-filter").value.trim());
+  const filtered = pollingPlaces.filter((place) => normalize(placeOption(place)).includes(query));
+  $("place-count").textContent = `${filtered.length} de ${pollingPlaces.length} recintos`;
+  $("place-list").replaceChildren(...filtered.map((place) => {
+    const row = element("tr", "");
+    const actions = element("td", "");
+    const group = element("div", "", "actions table-actions");
+    const edit = actionButton("✎", "Editar", place.name);
     edit.onclick = () => {
       if ($("save-place").disabled) return;
       setPlaceEdit(place);
       $("place-feedback").textContent = "Puedes corregir el nombre. El alias identifica las juntas y actas.";
       $("add-place").elements.name.focus();
     };
-    row.append(element("span", placeOption(place)), edit);
+    const view = actionButton("▦", "Ver juntas", place.name);
+    view.onclick = () => openPlaceStations(place);
+    group.append(edit, view);
+    actions.append(group);
+    row.append(element("td", place.name), element("td", place.alias), actions);
     return row;
   }));
+}
+
+function openPlaceStations(place) {
+  const dialog = $("place-stations");
+  const form = $("edit-station");
+  const status = $("station-edit-status");
+  let editing;
+  $("place-stations-title").textContent = place.name;
+  $("place-stations-status").textContent = "Cargando juntas…";
+  $("place-stations-list").replaceChildren();
+  form.hidden = true;
+  status.textContent = "";
+  dialog.showModal();
+  const stop = store.watchStations(place.alias, (codes) => {
+    $("place-stations-status").textContent = codes.length ? `${codes.length} juntas registradas` : "Este recinto aún no tiene juntas.";
+    $("place-stations-list").replaceChildren(...codes.sort((a, b) => a.localeCompare(b, "es", { numeric: true })).map((code) => {
+      const [number, sex] = code.split("-");
+      const row = element("tr", "");
+      const actions = element("td", "");
+      const edit = actionButton("✎", "Editar", code);
+      edit.onclick = () => {
+        if (form.querySelector("button").disabled) return;
+        editing = code;
+        form.hidden = false;
+        form.elements.number.value = Number(number);
+        form.elements.sex.value = sex;
+        status.textContent = `Editando ${code}`;
+        form.elements.number.focus();
+      };
+      actions.append(edit);
+      row.append(element("td", code), element("td", sex === "M" ? "Mujeres" : "Hombres"), actions);
+      return row;
+    }));
+  }, () => { $("place-stations-status").textContent = "No se pudieron cargar las juntas."; });
+  dialog.onclose = stop;
+  $("cancel-station-edit").onclick = () => { form.hidden = true; status.textContent = ""; };
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const number = form.elements.number.valueAsNumber;
+    const [next] = stationRange(number, number, form.elements.sex.value);
+    if (!next || !editing) return;
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      await store.editStation(place.alias, editing, next);
+      form.hidden = true;
+      status.textContent = `Junta guardada como ${next}.`;
+    } catch (error) {
+      status.textContent = error.code ? "No se pudo guardar la junta." : error.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+
+function renderPollingPlaces(places) {
+  const selectedAlias = selectedPlace()?.alias;
+  pollingPlaces = places.sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const selected = pollingPlaces.find(({ alias }) => alias === selectedAlias);
+  if (selected) $("polling-place").value = placeOption(selected);
+  $("polling-place-options").replaceChildren(...pollingPlaces.map((place) => new Option(placeOption(place))));
+  renderPlaceTable();
   const previous = $("range-place").value;
   options("range-place", [["", "Selecciona el recinto"], ...pollingPlaces.map((place) => [place.alias, placeOption(place)])]);
   if (pollingPlaces.some(({ alias }) => alias === previous)) $("range-place").value = previous;
@@ -549,7 +625,7 @@ async function publish(event) {
   setSaving(true);
   feedback("Publicando…");
   try {
-    await store.save(id, votes, loadedRevision);
+    await store.save(id, votes, loadedRevision, selectedPlace()?.alias, $("station-code").value);
     dirty = false;
     if (currentRecord()?.revision !== loadedRevision) loadEntry();
     feedback("Acta publicada correctamente.");

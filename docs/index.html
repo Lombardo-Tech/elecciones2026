@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Resultados Seccionales</title>
   <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
-  <meta name="theme-color" content="#f8f5f1">
-  <link rel="stylesheet" href="./styles.css?v=naranja">
-  <script type="module" src="./app.mjs"></script>
+  <meta name="theme-color" content="#ff7900">
+  <link rel="stylesheet" href="./styles.css?v=panel-electoral">
+  <script type="module" src="./app.mjs?v=panel-electoral"></script>
 </head>
 <body>
   <header class="top"><div class="wrap mast">
@@ -23,14 +23,14 @@
     </section>
     <div id="notice" class="notice" hidden></div>
     <section id="dashboard" hidden aria-label="Tablero de resultados">
-      <div class="election-nav">
+      <div class="stats" id="stats"></div>
+      <div class="election-nav panel">
         <div id="tabs" class="tabs" aria-label="Dignidades"></div>
         <label class="filter">Circunscripción<select id="scope"></select></label>
       </div>
-      <div class="stats" id="stats"></div>
       <div class="results-layout">
-        <section class="panel results-panel">
-          <div class="panel-head"><h2>Resultados por candidatura o lista</h2><small id="updated"></small></div>
+        <section class="results-panel" aria-labelledby="results-heading">
+          <div class="panel-head"><div><h2 id="results-heading">Resultados por candidatura o lista</h2><p id="results-scope" class="results-scope"></p></div><small id="updated"></small></div>
           <div id="ranking"></div>
         </section>
         <section class="panel composition" aria-labelledby="composition-title">

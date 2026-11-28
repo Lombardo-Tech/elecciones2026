@@ -123,6 +123,8 @@ function renderComposition(valid, blank, invalid) {
 function renderDashboard() {
   if (!ready) return;
   const contest = contestFor("scope");
+  $("results-heading").textContent = contest.office;
+  $("results-scope").textContent = contest.scope;
   const report = demo
     ? contest.stations.map((_, index) => records[recordId(contest, index)]).filter(Boolean)
     : Object.entries(records).filter(([id]) => id.startsWith(`${contest.id}_`)).map(([, record]) => record);
@@ -162,7 +164,7 @@ function renderDashboard() {
       const heading = element("div", "", "rank-heading");
       heading.append(element("strong", label));
       if (inline) heading.append(element("span", ` · ${inline}`, "rank-inline"));
-      line.append(heading, element("span", value));
+      line.append(heading, element("span", value, "rank-score"));
       const bar = document.createElement("progress");
       bar.setAttribute("aria-label", `Porcentaje de votos válidos para ${name}`);
       bar.max = 1;

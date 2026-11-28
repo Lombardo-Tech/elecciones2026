@@ -48,10 +48,17 @@ function setupSelect2() {
     select.classList.add("select2");
     const parent = select.closest("dialog") ?? document.body;
     jquery(select).select2({
-      width: select.id === "station-code" ? "16rem" : "100%",
+      width: select.id === "station-code" ? "13rem" : "100%",
       dropdownParent: jquery(parent),
       minimumResultsForSearch: 0,
       language: { noResults: () => "Sin coincidencias", searching: () => "Buscando…" },
+    });
+    const label = select.closest("label");
+    const selection = select.nextElementSibling?.querySelector(".select2-selection");
+    label?.addEventListener("click", (event) => {
+      // A wrapping label otherwise activates the original select on click.
+      event.preventDefault();
+      if (!select.disabled && !event.target.closest(".select2-container")) selection?.focus();
     });
   }
 }

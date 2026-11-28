@@ -200,6 +200,12 @@ progress::-moz-progress-bar { background: var(--valid-vote); border-radius: 8px;
 .station-admin-body > .table-search, #edit-station label:has(select) { width: min(100%, 220px); }
 #place-stations-status:empty, #station-edit-status:empty { display: none; }
 #add-place input[readonly] { background: #f5efea; color: var(--muted); }
+.entry-context {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
 #live-station { display: grid; gap: 12px; }
 #polling-place-status:empty { display: none; }
 #polling-place-status { font-size: .88rem; color: var(--muted); }
@@ -243,6 +249,7 @@ footer { font-size: .88rem; padding-block: 24px; }
 #candidate-detail .tied { color: #6d4207; background: #fcebbf; }
 #candidate-detail .pending { color: #4d525b; background: #eceef1; }
 @media (max-width: 780px) {
+  .entry-context { grid-template-columns: minmax(0, 1fr); }
   .results-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 480px) {

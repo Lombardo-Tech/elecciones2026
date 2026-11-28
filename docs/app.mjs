@@ -744,6 +744,7 @@ async function publish(event) {
 function setupCapture() {
   setupCaptureTabs();
   $("demo-station").hidden = !demo;
+  $("entry-polling-place").hidden = demo;
   $("live-station").hidden = demo;
   $("station-code").required = !demo;
   onSelect($("station-code"), loadEntry);

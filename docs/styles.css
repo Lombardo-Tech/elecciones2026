@@ -143,9 +143,9 @@ select.select2-hidden-accessible {
 .vote-blank { --vote-color: var(--blank-vote); }
 .vote-invalid { --vote-color: var(--invalid-vote); }
 .rank { border: 1px solid var(--line); padding: 13px 15px; border-radius: 10px; background: #fff; box-shadow: 0 2px 5px #2b1b1209; }
-.rank:hover { border-color: #e99c65; }
-.candidate-link { padding: 0; border: 0; background: none; color: var(--ink); text-align: start; text-decoration: underline; text-decoration-color: var(--orange); text-underline-offset: 4px; }
-.candidate-link:hover { color: var(--accent); }
+.rank[role="button"] { cursor: pointer; }
+.rank:hover, .rank:focus-visible { border-color: var(--orange); background: #fffaf6; }
+.rank:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .composition { box-shadow: 0 4px 14px #2b1b1210; }
 .rank-score { padding: 3px 8px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .88rem; white-space: nowrap; }
 .rank-members { margin: 5px 0 0; padding-inline-start: 1.4rem; color: var(--muted); font-size: .9rem; }

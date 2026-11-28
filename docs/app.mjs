@@ -292,11 +292,17 @@ function renderDashboard() {
       const inline = details?.groups.length === 1 ? details.groups[0] : "";
       const value = valid ? `${number.format(totals[id])} votos · ${percent.format(share)}` : report.length ? "0 votos" : "—";
       const heading = element("div", "", "rank-heading");
-      const candidate = element("button", label, "candidate-link");
-      candidate.type = "button";
-      candidate.setAttribute("aria-haspopup", "dialog");
-      candidate.onclick = () => openCandidate(contest, id, label);
-      heading.append(candidate);
+      item.tabIndex = 0;
+      item.setAttribute("role", "button");
+      item.setAttribute("aria-label", `Ver juntas de ${label}`);
+      item.setAttribute("aria-haspopup", "dialog");
+      item.onclick = () => openCandidate(contest, id, label);
+      item.onkeydown = (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        if (!event.repeat) item.click();
+      };
+      heading.append(element("strong", label));
       if (inline) heading.append(element("span", ` · ${inline}`, "rank-inline"));
       line.append(heading, element("span", value, "rank-score"));
       const bar = document.createElement("progress");

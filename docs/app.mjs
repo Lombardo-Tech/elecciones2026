@@ -566,13 +566,26 @@ function openPlaceStations(place) {
 }
 
 function orderedPollingPlaces(places) {
-  const preferred = [/\b11 (?:de )?octubre\b/, /\babdon calderon\b/, /\bricaurte\b/, /\bgarcia moreno\b/];
+  const preferred = [
+    /\b11 (?:de )?octubre\b/,
+    /\babdon calderon\b/,
+    /\bricaurte\b/,
+    /\bgarcia moreno\b/,
+    /\bpijullo\b/,
+    /\bsalampe\b/,
+    /\bla hojita\b/,
+    /\bpotosi\b/,
+    /\bla industria\b/,
+  ];
   const rank = ({ name, alias }) => {
     const normalize = (value) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
       .replace(/[^a-z0-9]+/g, " ").trim();
-    const keys = [normalize(name), normalize(alias)];
-    const index = preferred.findIndex((pattern) => keys.some((key) => pattern.test(key)));
-    return index < 0 ? preferred.length : index;
+    const normalizedName = normalize(name);
+    const nameIndex = preferred.findIndex((pattern) => pattern.test(normalizedName));
+    if (nameIndex >= 0) return nameIndex;
+    const normalizedAlias = normalize(alias);
+    const aliasIndex = preferred.findIndex((pattern) => pattern.test(normalizedAlias));
+    return aliasIndex < 0 ? preferred.length : aliasIndex;
   };
   return [...places].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "es"));
 }

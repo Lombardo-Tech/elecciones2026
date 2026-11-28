@@ -137,11 +137,23 @@ progress::-moz-progress-bar { background: var(--valid-vote); border-radius: 8px;
 .form { display: grid; gap: 16px; max-width: 750px; }
 .form label small { font-weight: 400; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.capture-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.capture-tabs button { background: transparent; color: var(--ink); }
+.capture-tabs button:hover { background: #f7f4f1; }
+.capture-tabs button[aria-selected="true"] { background: var(--accent); color: white; }
 #manage-operators { max-width: 750px; margin-bottom: 16px; }
 #manage-places { max-width: 750px; margin-bottom: 16px; }
 #capture-settings { margin-bottom: 16px; }
 #settings-feedback:empty { display: none; }
-#manage-places summary { font-weight: 700; cursor: pointer; }
 #add-place { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 14px; }
 #add-place label { flex: 1 1 185px; }
 .table-search { margin-block: 14px 8px; max-width: 310px; }
@@ -168,7 +180,6 @@ progress::-moz-progress-bar { background: var(--valid-vote); border-radius: 8px;
 #add-stations h3 { margin: 0; font-size: 1rem; }
 #add-stations button { justify-self: start; }
 .station-range { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); gap: 10px; }
-#manage-operators summary { font-weight: 700; cursor: pointer; }
 #invite-operator { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 14px; }
 #invite-operator label { flex: 1 1 210px; }
 #operator-list { list-style: none; padding: 0; }

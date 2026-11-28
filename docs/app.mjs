@@ -551,8 +551,49 @@ function updateTotal() {
   $("entry-total").textContent = `Total de votos del acta: ${number.format(sum)}`;
 }
 
+let captureManager = false;
+let capturePanel = "entry";
+
 function updateAccess() {
-  $("entry").hidden = !allowed || !ready;
+  const tablist = $("capture-tabs");
+  const canManage = allowed && captureManager;
+  if (!canManage) capturePanel = "entry";
+  tablist.hidden = !allowed;
+  for (const tab of tablist.querySelectorAll('[role="tab"]')) {
+    const panel = tab.getAttribute("aria-controls");
+    const isEntry = panel === "entry";
+    const selected = panel === capturePanel;
+    tab.hidden = !isEntry && !canManage;
+    tab.tabIndex = selected ? 0 : -1;
+    tab.setAttribute("aria-selected", String(selected));
+    $(panel).hidden = !allowed || !selected || (isEntry && !ready);
+  }
+}
+
+function setupCaptureTabs() {
+  const tablist = $("capture-tabs");
+  function activate(tab) {
+    if (!tab || tab.hidden || tablist.hidden) return;
+    capturePanel = tab.getAttribute("aria-controls");
+    updateAccess();
+    tab.focus();
+  }
+  tablist.onclick = (event) => activate(event.target.closest('[role="tab"]'));
+  tablist.onkeydown = (event) => {
+    const tabs = [...tablist.querySelectorAll('[role="tab"]:not([hidden])')];
+    const current = tabs.indexOf(event.target);
+    if (current === -1) return;
+    let next;
+    switch (event.key) {
+      case "ArrowRight": next = (current + 1) % tabs.length; break;
+      case "ArrowLeft": next = (current + tabs.length - 1) % tabs.length; break;
+      case "Home": next = 0; break;
+      case "End": next = tabs.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    activate(tabs[next]);
+  };
 }
 
 function feedback(message) {
@@ -638,6 +679,7 @@ async function publish(event) {
 }
 
 function setupCapture() {
+  setupCaptureTabs();
   $("demo-station").hidden = !demo;
   $("live-station").hidden = demo;
   $("station-code").required = !demo;
@@ -687,14 +729,12 @@ function setupCapture() {
   const renderOperators = setupOperatorManager();
   function showAccess(user, permissions) {
     allowed = permissions.allowed;
+    captureManager = permissions.manager;
     if (ready) loadEntry();
     updateAccess();
     $("login").hidden = Boolean(user);
     $("logout").hidden = !user;
     $("verify-operator").hidden = !permissions.needsVerification;
-    $("manage-operators").hidden = !permissions.manager;
-    $("manage-places").hidden = !permissions.manager;
-    $("capture-settings").hidden = !permissions.manager;
     if (!permissions.manager) setPlaceEdit();
     if (allowed && !stopPollingPlaces) {
       stopPollingPlaces = store.watchPollingPlaces(renderPollingPlaces, () => {

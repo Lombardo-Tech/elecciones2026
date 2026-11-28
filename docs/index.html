@@ -6,8 +6,8 @@
   <title>Resultados Seccionales</title>
   <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
   <meta name="theme-color" content="#ff7900">
-  <link rel="stylesheet" href="./styles.css?v=tabla-recintos">
-  <script type="module" src="./app.mjs?v=tabla-recintos"></script>
+  <link rel="stylesheet" href="./styles.css?v=pestanas-captura">
+  <script type="module" src="./app.mjs?v=pestanas-captura"></script>
 </head>
 <body>
   <header class="top"><div class="wrap mast">
@@ -62,16 +62,22 @@
           <button id="resend-verification" class="secondary" type="button">Reenviar enlace</button>
         </div>
       </div>
-      <details id="manage-operators" class="panel" hidden>
-        <summary>Administrar operadores</summary>
+      <div id="capture-tabs" class="capture-tabs" role="tablist" aria-label="Secciones de Captura" hidden>
+        <button id="capture-tab-entry" type="button" role="tab" aria-controls="entry" aria-selected="true">Registrar acta</button>
+        <button id="capture-tab-operators" type="button" role="tab" aria-controls="manage-operators" aria-selected="false" tabindex="-1" hidden>Administrar operadores</button>
+        <button id="capture-tab-settings" type="button" role="tab" aria-controls="capture-settings" aria-selected="false" tabindex="-1" hidden>Configuración de Captura</button>
+        <button id="capture-tab-places" type="button" role="tab" aria-controls="manage-places" aria-selected="false" tabindex="-1" hidden>Administrar recintos</button>
+      </div>
+      <section id="manage-operators" class="panel" role="tabpanel" aria-labelledby="capture-tab-operators" hidden>
+        <h2>Administrar operadores</h2>
         <form id="invite-operator">
           <label>Correo del nuevo operador<input name="email" type="email" required maxlength="254"></label>
           <button>Autorizar correo</button>
         </form>
         <ul id="operator-list"></ul>
         <p id="operator-feedback" role="status"></p>
-      </details>
-      <form id="capture-settings" class="panel form" hidden>
+      </section>
+      <form id="capture-settings" class="panel form" role="tabpanel" aria-labelledby="capture-tab-settings" hidden>
         <h2>Configuración de Captura</h2>
         <label>¿Se registrará la Prefectura?
           <select id="prefecture-enabled" required disabled>
@@ -83,8 +89,8 @@
         <button id="save-settings" disabled>Guardar configuración</button>
         <p id="settings-feedback" role="status"></p>
       </form>
-      <details id="manage-places" class="panel" hidden>
-        <summary>Administrar recintos</summary>
+      <section id="manage-places" class="panel" role="tabpanel" aria-labelledby="capture-tab-places" hidden>
+        <h2>Administrar recintos</h2>
         <form id="add-place">
           <label>Nombre<input name="name" required maxlength="120" placeholder="Unidad Educativa Ricaurte"></label>
           <label>Alias<input name="alias" required maxlength="24" pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" placeholder="UE-RICAURTE"></label>
@@ -112,8 +118,8 @@
           <button id="save-range">Registrar juntas</button>
           <p id="range-feedback" role="status"></p>
         </form>
-      </details>
-      <form id="entry" class="panel form" hidden>
+      </section>
+      <form id="entry" class="panel form" role="tabpanel" aria-labelledby="capture-tab-entry" hidden>
         <h2>Registrar acta</h2>
         <label>Dignidad<select id="capture-office"></select></label>
         <label>Circunscripción<select id="capture-scope"></select></label>

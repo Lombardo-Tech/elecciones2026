@@ -7,10 +7,10 @@
   <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
   <meta name="theme-color" content="#ff7900">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css">
-  <link rel="stylesheet" href="./styles.css?v=captura-fila">
+  <link rel="stylesheet" href="./styles.css?v=detalle-recintos">
   <script defer src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script>
-  <script type="module" src="./app.mjs?v=captura-fila"></script>
+  <script type="module" src="./app.mjs?v=detalle-recintos"></script>
 </head>
 <body>
   <header class="top"><div class="wrap mast">
@@ -151,10 +151,10 @@
     </section>
     <noscript>Activa JavaScript para utilizar el sistema.</noscript>
   </main>
-  <dialog id="place-stations" aria-labelledby="place-stations-title">
+  <dialog id="place-stations" class="detail-dialog" aria-labelledby="place-stations-title">
     <header class="detail-head">
       <div><p class="eyebrow">Juntas registradas</p><h2 id="place-stations-title"></h2></div>
-      <form method="dialog"><button class="secondary">Cerrar</button></form>
+      <form method="dialog"><button class="secondary detail-close">Cerrar <span aria-hidden="true">×</span></button></form>
     </header>
     <div class="station-admin-body">
       <label class="table-search">Sexo
@@ -178,10 +178,10 @@
       <p id="station-edit-status" role="status"></p>
     </div>
   </dialog>
-  <dialog id="candidate-detail" aria-labelledby="candidate-title">
+  <dialog id="candidate-detail" class="detail-dialog" aria-labelledby="candidate-title">
     <header class="detail-head">
       <div><p id="candidate-office" class="eyebrow"></p><h2 id="candidate-title"></h2></div>
-      <form method="dialog"><button class="secondary">Cerrar</button></form>
+      <form method="dialog"><button class="secondary detail-close">Cerrar <span aria-hidden="true">×</span></button></form>
     </header>
     <ul class="detail-legend" aria-label="Estados de las juntas">
       <li class="won">Ganada</li><li class="lost">Perdida</li><li class="tied">Empate</li><li class="pending">Sin acta</li>

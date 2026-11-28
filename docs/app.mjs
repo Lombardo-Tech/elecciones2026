@@ -26,7 +26,34 @@ function element(tag, content, className) {
 }
 
 function options(id, entries) {
-  $(id).replaceChildren(...entries.map(([value, label]) => new Option(label, value)));
+  const select = $(id);
+  select.replaceChildren(...entries.map(([value, label]) => new Option(label, value)));
+  setSelectValue(select, select.value);
+}
+
+function setSelectValue(select, value) {
+  select.value = value;
+  if (window.jQuery?.fn.select2) window.jQuery(select).trigger("change.select2");
+}
+
+function onSelect(select, handler) {
+  if (window.jQuery?.fn.select2) window.jQuery(select).off("change.capture").on("change.capture", handler);
+  else select.onchange = handler;
+}
+
+function setupSelect2() {
+  const jquery = window.jQuery;
+  if (!jquery?.fn.select2) return;
+  for (const select of document.querySelectorAll("select")) {
+    select.classList.add("select2");
+    const parent = select.closest("dialog") ?? document.body;
+    jquery(select).select2({
+      width: select.id === "station-code" ? "16rem" : "100%",
+      dropdownParent: jquery(parent),
+      minimumResultsForSearch: 0,
+      language: { noResults: () => "Sin coincidencias", searching: () => "Buscando…" },
+    });
+  }
 }
 
 function contestsFor(selectedOffice) {
@@ -70,7 +97,7 @@ function applyCaptureSettings(enabled) {
     $("prefecture-enabled").disabled = false;
     $("save-settings").disabled = false;
   }
-  $("prefecture-enabled").value = enabled ? "yes" : "no";
+  setSelectValue($("prefecture-enabled"), enabled ? "yes" : "no");
   if (prefectureEnabled === enabled) return;
   prefectureEnabled = enabled;
   if (!enabled && candidateDetail?.contest.id === "prefectura-norte") $("candidate-detail").close();
@@ -82,7 +109,7 @@ function applyCaptureSettings(enabled) {
     const previous = $("capture-office").value;
     const next = offices.includes(previous) ? previous : offices[0];
     options("capture-office", offices.map((name) => [name, name]));
-    $("capture-office").value = next;
+    setSelectValue($("capture-office"), next);
     if (next !== previous) {
       fillScopes("capture-scope", next);
       fillStations();
@@ -311,14 +338,11 @@ function placeOption({ name, alias }) {
 }
 
 function selectedPlace() {
-  const value = $("polling-place").value.trim().toUpperCase();
-  return pollingPlaces.find((place) => placeOption(place).toUpperCase() === value || place.alias === value);
+  return pollingPlaces.find(({ alias }) => alias === $("polling-place").value);
 }
 
 function syncPlaceSelection() {
   const place = selectedPlace();
-  const input = $("polling-place");
-  input.setCustomValidity(input.value && !place ? "Selecciona un recinto del listado." : "");
   $("station-prefix").hidden = !place;
   $("station-prefix").textContent = place ? `${place.alias}-` : "";
   if (stationAlias === place?.alias && stopStations) return;
@@ -335,7 +359,7 @@ function syncPlaceSelection() {
       code, `${code} · ${code.endsWith("-H") ? "Hombres" : "Mujeres"}`,
     ]);
     options("station-code", [["", entries.length ? "Selecciona la junta" : "Sin juntas registradas"], ...entries]);
-    $("station-code").value = codes.includes(current) ? current : "";
+    setSelectValue($("station-code"), codes.includes(current) ? current : "");
     $("station-code").disabled = saving || !entries.length;
     if (!dirty && !saving) loadEntry();
   }, () => {
@@ -360,10 +384,10 @@ function setupPollingPlaces() {
     $("place-feedback").textContent = "";
   };
   $("polling-place").required = true;
-  $("polling-place").oninput = () => {
+  onSelect($("polling-place"), () => {
     syncPlaceSelection();
     loadEntry();
-  };
+  });
   $("add-stations").onsubmit = async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -459,15 +483,22 @@ function openPlaceStations(place) {
   const dialog = $("place-stations");
   const form = $("edit-station");
   const status = $("station-edit-status");
+  const sexFilter = $("place-stations-sex");
+  const table = $("place-stations-table");
   let editing;
+  let stations;
+  let loadError = false;
   $("place-stations-title").textContent = place.name;
-  $("place-stations-status").textContent = "Cargando juntas…";
-  $("place-stations-list").replaceChildren();
+  setSelectValue(sexFilter, "");
   form.hidden = true;
   status.textContent = "";
   dialog.showModal();
-  const stop = store.watchStations(place.alias, (codes) => {
-    $("place-stations-status").textContent = codes.length ? `${codes.length} juntas registradas` : "Este recinto aún no tiene juntas.";
+  function renderStations() {
+    const sex = sexFilter.value;
+    const codes = sex && stations ? stations.filter((code) => code.endsWith(`-${sex}`)) : [];
+    table.hidden = codes.length === 0;
+    $("place-stations-status").textContent = !sex ? "" : loadError ? "No se pudieron cargar las juntas."
+      : !stations ? "Cargando juntas…" : codes.length ? `${codes.length} juntas registradas` : "No hay juntas para esta selección.";
     $("place-stations-list").replaceChildren(...codes.sort((a, b) => a.localeCompare(b, "es", { numeric: true })).map((code) => {
       const [number, sex] = code.split("-");
       const row = element("tr", "");
@@ -478,7 +509,7 @@ function openPlaceStations(place) {
         editing = code;
         form.hidden = false;
         form.elements.number.value = Number(number);
-        form.elements.sex.value = sex;
+        setSelectValue(form.elements.sex, sex);
         status.textContent = `Editando ${code}`;
         form.elements.number.focus();
       };
@@ -486,7 +517,20 @@ function openPlaceStations(place) {
       row.append(element("td", code), element("td", sex === "M" ? "Mujeres" : "Hombres"), actions);
       return row;
     }));
-  }, () => { $("place-stations-status").textContent = "No se pudieron cargar las juntas."; });
+  }
+  onSelect(sexFilter, () => {
+    form.hidden = true;
+    status.textContent = "";
+    renderStations();
+  });
+  renderStations();
+  const stop = store.watchStations(place.alias, (codes) => {
+    stations = codes;
+    renderStations();
+  }, () => {
+    loadError = true;
+    renderStations();
+  });
   dialog.onclose = stop;
   $("cancel-station-edit").onclick = () => { form.hidden = true; status.textContent = ""; };
   form.onsubmit = async (event) => {
@@ -512,12 +556,12 @@ function renderPollingPlaces(places) {
   const selectedAlias = selectedPlace()?.alias;
   pollingPlaces = places.sort((a, b) => a.name.localeCompare(b.name, "es"));
   const selected = pollingPlaces.find(({ alias }) => alias === selectedAlias);
-  if (selected) $("polling-place").value = placeOption(selected);
-  $("polling-place-options").replaceChildren(...pollingPlaces.map((place) => new Option(placeOption(place))));
+  options("polling-place", [["", "Selecciona el recinto"], ...pollingPlaces.map((place) => [place.alias, placeOption(place)])]);
+  if (selected) setSelectValue($("polling-place"), selected.alias);
   renderPlaceTable();
   const previous = $("range-place").value;
   options("range-place", [["", "Selecciona el recinto"], ...pollingPlaces.map((place) => [place.alias, placeOption(place)])]);
-  if (pollingPlaces.some(({ alias }) => alias === previous)) $("range-place").value = previous;
+  if (pollingPlaces.some(({ alias }) => alias === previous)) setSelectValue($("range-place"), previous);
   $("polling-place-status").textContent = places.length ? "" : "Aún no hay recintos registrados.";
   syncPlaceSelection();
   if (!dirty) loadEntry();
@@ -683,16 +727,16 @@ function setupCapture() {
   $("demo-station").hidden = !demo;
   $("live-station").hidden = demo;
   $("station-code").required = !demo;
-  $("station-code").onchange = loadEntry;
+  onSelect($("station-code"), loadEntry);
   options("capture-office", offices.map((name) => [name, name]));
   fillScopes("capture-scope", offices[0]);
   fillStations();
-  $("capture-office").onchange = () => {
+  onSelect($("capture-office"), () => {
     fillScopes("capture-scope", $("capture-office").value);
     fillStations();
-  };
-  $("capture-scope").onchange = fillStations;
-  $("station").onchange = loadEntry;
+  });
+  onSelect($("capture-scope"), fillStations);
+  onSelect($("station"), loadEntry);
   $("reload-entry").onclick = () => {
     if (!dirty || confirm("¿Descartar los cambios sin publicar y cargar la versión más reciente?")) {
       loadEntry();
@@ -717,7 +761,7 @@ function setupCapture() {
       await store.setPrefectureEnabled(enabled);
       $("settings-feedback").textContent = enabled ? "Prefectura habilitada." : "Prefectura oculta en Captura y en el tablero.";
     } catch {
-      select.value = prefectureEnabled ? "yes" : "no";
+      setSelectValue(select, prefectureEnabled ? "yes" : "no");
       $("settings-feedback").textContent = "No se pudo guardar la configuración.";
     } finally {
       button.disabled = false;
@@ -744,8 +788,8 @@ function setupCapture() {
     } else if (!allowed && stopPollingPlaces) {
       stopPollingPlaces();
       stopPollingPlaces = undefined;
-      $("polling-place").value = "";
-      $("station-code").value = "";
+      setSelectValue($("polling-place"), "");
+      setSelectValue($("station-code"), "");
       renderPollingPlaces([]);
     }
     if (permissions.manager) renderOperators();
@@ -829,6 +873,7 @@ function setupCapture() {
 }
 
 async function start() {
+  setupSelect2();
   $("candidate-detail").onclose = () => {
     const detail = candidateDetail;
     candidateDetail = undefined;
@@ -854,7 +899,7 @@ async function start() {
     else {
       renderTabs();
       fillScopes("scope", office);
-      $("scope").onchange = renderDashboard;
+      onSelect($("scope"), renderDashboard);
     }
     if (!demo) store.watchSettings(applyCaptureSettings, () => {
       $("settings-feedback").textContent = "No se pudo cargar la configuración de Captura.";

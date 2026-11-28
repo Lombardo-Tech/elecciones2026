@@ -6,8 +6,11 @@
   <title>Resultados Seccionales</title>
   <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
   <meta name="theme-color" content="#ff7900">
-  <link rel="stylesheet" href="./styles.css?v=pestanas-captura">
-  <script type="module" src="./app.mjs?v=pestanas-captura"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css">
+  <link rel="stylesheet" href="./styles.css?v=select2-juntas">
+  <script defer src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script>
+  <script type="module" src="./app.mjs?v=select2-juntas"></script>
 </head>
 <body>
   <header class="top"><div class="wrap mast">
@@ -64,9 +67,9 @@
       </div>
       <div id="capture-tabs" class="capture-tabs" role="tablist" aria-label="Secciones de Captura" hidden>
         <button id="capture-tab-entry" type="button" role="tab" aria-controls="entry" aria-selected="true">Registrar acta</button>
+        <button id="capture-tab-places" type="button" role="tab" aria-controls="manage-places" aria-selected="false" tabindex="-1" hidden>Administrar recintos</button>
         <button id="capture-tab-operators" type="button" role="tab" aria-controls="manage-operators" aria-selected="false" tabindex="-1" hidden>Administrar operadores</button>
         <button id="capture-tab-settings" type="button" role="tab" aria-controls="capture-settings" aria-selected="false" tabindex="-1" hidden>Configuración de Captura</button>
-        <button id="capture-tab-places" type="button" role="tab" aria-controls="manage-places" aria-selected="false" tabindex="-1" hidden>Administrar recintos</button>
       </div>
       <section id="manage-operators" class="panel" role="tabpanel" aria-labelledby="capture-tab-operators" hidden>
         <h2>Administrar operadores</h2>
@@ -126,9 +129,8 @@
         <label id="demo-station">Mesa de demostración<select id="station"></select></label>
         <div id="live-station">
           <label>Recinto electoral
-            <input id="polling-place" list="polling-place-options" placeholder="Buscar recinto por nombre o alias" autocomplete="off">
+            <select id="polling-place"></select>
           </label>
-          <datalist id="polling-place-options"></datalist>
           <p id="polling-place-status" role="status"></p>
           <label>Identificador de la JRV
             <span class="station-input"><span id="station-prefix" hidden></span><select id="station-code" aria-describedby="station-help"></select></span>
@@ -153,8 +155,15 @@
       <form method="dialog"><button class="secondary">Cerrar</button></form>
     </header>
     <div class="station-admin-body">
+      <label class="table-search">Sexo
+        <select id="place-stations-sex">
+          <option value="">Selecciona Hombres o Mujeres</option>
+          <option value="H">Hombres</option>
+          <option value="M">Mujeres</option>
+        </select>
+      </label>
       <p id="place-stations-status" role="status"></p>
-      <div class="table-scroll"><table class="admin-table">
+      <div id="place-stations-table" class="table-scroll" hidden><table class="admin-table">
         <thead><tr><th scope="col">Identificador</th><th scope="col">Sexo</th><th scope="col">Acciones</th></tr></thead>
         <tbody id="place-stations-list"></tbody>
       </table></div>
